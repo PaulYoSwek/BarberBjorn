@@ -659,3 +659,70 @@ test('a service added in the dashboard can be booked; a hidden one is not offere
     vi.useRealTimers()
   }
 })
+
+test('a booking that went through opens a popup with everything about it', async () => {
+  window.history.replaceState(null, '', '/?lang=nl')
+  localStorage.clear()
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-10-05T12:00:00'))
+  submitBook.mockResolvedValue({ ok: true, sent: true })
+  const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+  try {
+    render(
+      <LanguageProvider>
+        <BookingForm />
+      </LanguageProvider>,
+    )
+    await user.click(screen.getByRole('button', { name: /^Knippen \d+ min · €/ }))
+    await user.click(screen.getByRole('button', { name: 'di 6 okt 09:00' }))
+    await user.type(screen.getByLabelText('Naam'), 'Sam de Boer')
+    await user.type(screen.getByLabelText('E-mail'), 'sam@mail.nl')
+    await user.type(screen.getByLabelText('Telefoon'), '06 12345678')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Boeken' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Je afspraak staat vast' })
+    expect(dialog).toHaveTextContent('Bedankt Sam, je boeking is binnen.')
+    expect(dialog).toHaveTextContent('Knippen · 45 min')
+    expect(dialog).toHaveTextContent('dinsdag 6 oktober 2026')
+    expect(dialog).toHaveTextContent('09:00–09:45')
+    expect(dialog).toHaveTextContent('Ferdinandstraat 21, 4571 AN Axel')
+    expect(dialog).toHaveTextContent('We hebben een bevestiging gemaild naar sam@mail.nl')
+    expect(dialog).toHaveTextContent('Kijk even bij spam')
+    expect(screen.getByRole('button', { name: 'Sluiten' })).toHaveFocus()
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    // The line under the form stays as a reminder.
+    expect(screen.getByRole('status')).toHaveTextContent('Je afspraak staat vast.')
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+test('the popup is honest when the confirmation mail could not be sent', async () => {
+  window.history.replaceState(null, '', '/?lang=nl')
+  localStorage.clear()
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-10-05T12:00:00'))
+  submitBook.mockResolvedValue({ ok: true, sent: false })
+  const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+  try {
+    render(
+      <LanguageProvider>
+        <BookingForm />
+      </LanguageProvider>,
+    )
+    await user.click(screen.getByRole('button', { name: /^Knippen \d+ min · €/ }))
+    await user.click(screen.getByRole('button', { name: 'di 6 okt 09:00' }))
+    await user.type(screen.getByLabelText('Naam'), 'Sam')
+    await user.type(screen.getByLabelText('E-mail'), 'sam@mail.nl')
+    await user.type(screen.getByLabelText('Telefoon'), '06 12345678')
+    await user.click(screen.getByRole('button', { name: 'Boeken' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Je afspraak staat vast' })
+    expect(dialog).toHaveTextContent('de bevestigingsmail kon niet worden verstuurd')
+    expect(dialog).not.toHaveTextContent('We hebben een bevestiging gemaild')
+    await user.click(screen.getByRole('button', { name: 'Sluiten' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  } finally {
+    vi.useRealTimers()
+  }
+})

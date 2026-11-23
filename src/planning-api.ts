@@ -255,8 +255,22 @@ async function invokeOk(
   }
 }
 
-async function invokeBooking(name: 'book' | 'request-custom', input: BookingInput & { lang: Lang }) {
-  return invokeOk(name, input)
+/** A booking from the site. `sent` is false only when the server says the confirmation mail failed. */
+async function invokeBooking(
+  name: 'book' | 'request-custom',
+  input: BookingInput & { lang: Lang },
+): Promise<{ ok: true; sent?: boolean } | { ok: false; error: string }> {
+  if (!supabase) return { ok: false, error: 'offline' }
+  try {
+    const { data, error } = await supabase.functions.invoke(name, { body: input })
+    const failed = failurePayload(data)
+    if (failed) return { ok: false, error: failed }
+    if (error) return { ok: false, error: await invokeDetail(error) }
+    const sent = data && typeof data === 'object' ? (data as { sent?: unknown }).sent : undefined
+    return { ok: true, ...(typeof sent === 'boolean' ? { sent } : {}) }
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : 'offline' }
+  }
 }
 
 export function submitBook(input: BookingInput & { lang: Lang }) {

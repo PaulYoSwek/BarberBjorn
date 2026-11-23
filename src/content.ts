@@ -24,6 +24,23 @@ export type Copy = {
   backToAgenda: string
   noTimeYet: string
   bookSuccess: string
+  /** The confirmation popup after a booking went through. */
+  booked: {
+    kicker: string
+    title: string
+    /** "{name}" is the visitor's first name. */
+    lead: string
+    service: string
+    date: string
+    time: string
+    price: string
+    where: string
+    mailed: string
+    spam: string
+    notMailed: string
+    change: string
+    close: string
+  }
   requestSuccess: string
   dayLabel: string
   slotLabel: string
@@ -131,6 +148,22 @@ export const copy: Record<Lang, Copy> = {
     backToAgenda: 'Terug naar het overzicht',
     noTimeYet: 'Nog geen tijd gekozen',
     bookSuccess: 'Je afspraak staat vast. Je krijgt een bevestiging per mail.',
+    booked: {
+      kicker: 'Gelukt',
+      title: 'Je afspraak staat vast',
+      lead: 'Bedankt {name}, je boeking is binnen. Je hoeft niets meer te doen.',
+      service: 'Dienst',
+      date: 'Datum',
+      time: 'Tijd',
+      price: 'Prijs',
+      where: 'Waar',
+      mailed: 'We hebben een bevestiging gemaild naar',
+      spam: 'Niets ontvangen? Kijk even bij spam of ongewenste mail.',
+      notMailed:
+        'Je afspraak staat vast, maar de bevestigingsmail kon niet worden verstuurd. Noteer de datum en tijd of maak een schermafbeelding.',
+      change: 'Lukt het toch niet? Beantwoord de mail of bel',
+      close: 'Sluiten',
+    },
     requestSuccess: 'Nog geen bevestiging. Je krijgt mail als Bjorn ja of nee zegt.',
     dayLabel: 'Dag',
     slotLabel: 'Tijd',
@@ -244,6 +277,22 @@ export const copy: Record<Lang, Copy> = {
     backToAgenda: 'Back to the overview',
     noTimeYet: 'No time chosen yet',
     bookSuccess: 'Your appointment is booked. A confirmation is on its way by mail.',
+    booked: {
+      kicker: 'Done',
+      title: 'Your appointment is booked',
+      lead: 'Thanks {name}, your booking is in. There is nothing more you need to do.',
+      service: 'Service',
+      date: 'Date',
+      time: 'Time',
+      price: 'Price',
+      where: 'Where',
+      mailed: 'We sent a confirmation to',
+      spam: 'Nothing arrived? Check your spam or junk folder.',
+      notMailed:
+        'Your appointment is booked, but the confirmation mail could not be sent. Note the date and time or take a screenshot.',
+      change: 'Can’t make it after all? Reply to the mail or call',
+      close: 'Close',
+    },
     requestSuccess: 'Not confirmed yet. You will get a mail when Bjorn says yes or no.',
     dayLabel: 'Day',
     slotLabel: 'Time',

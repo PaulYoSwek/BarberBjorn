@@ -22,6 +22,7 @@ import {
   type BookingHold,
   type Schedule,
 } from '../schedule'
+import { BookedDialog, type Receipt } from './BookedDialog'
 import { axisOf, blockStyle, TimeGrid, type GridColumn } from './TimeGrid'
 
 const empty: BookingInput = { service: 'both', name: '', email: '', phone: '', slot: '', kind: 'slot' }
@@ -102,6 +103,8 @@ export function BookingForm() {
   // Phones show one day at a time; wider screens the whole week.
   const [narrow, setNarrow] = useState(() => window.matchMedia(NARROW).matches)
   const [latched, setLatched] = useState(false)
+  /** The booking that just went through, shown in a popup until it is closed. */
+  const [receipt, setReceipt] = useState<Receipt | null>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
   const axisStartRef = useRef(9 * 60)
 
@@ -259,6 +262,16 @@ export function BookingForm() {
       setLatched(true)
       if (input.kind === 'slot' && input.service) {
         const holdMinutes = minutes?.[input.service] ?? SERVICE_MINUTES[input.service] ?? DEFAULT_MINUTES
+        const booked = choices.find((item) => item.id === input.service)
+        setReceipt({
+          name: input.name,
+          email: input.email.trim(),
+          service: booked?.name[lang] ?? '',
+          minutes: holdMinutes,
+          price: booked ? euroLabel(booked.price) : '',
+          slot: input.slot,
+          mailed: sent.sent !== false,
+        })
         const hold = { start: input.slot, minutes: holdMinutes }
         sessionHolds.current = [...sessionHolds.current, hold]
         setSchedule((current) => ({
@@ -462,9 +475,14 @@ export function BookingForm() {
           {t.privacyNote}{' '}
           <a href={lang === 'en' ? '/privacy?lang=en' : '/privacy'}>{t.privacyLink}</a>
         </p>
-        {status === 'book' && <p>{t.bookSuccess}</p>}
+        {status === 'book' && (
+          <p className="booking-done" role="status">
+            {t.bookSuccess}
+          </p>
+        )}
         {submitError && <p role="alert">{shownSubmitError(submitError, t.takenError)}</p>}
       </form>
+      {receipt ? <BookedDialog receipt={receipt} onClose={() => setReceipt(null)} /> : null}
     </section>
   )
 }

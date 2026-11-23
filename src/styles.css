@@ -2313,3 +2313,49 @@ button.inbox-count { border: 0; cursor: pointer; width: auto; }
 .admin-calendar-apps a:hover { background: #e2b500; }
 .admin-calendar-url { display: grid; gap: 4px; font-size: 0.74rem; color: var(--muted); }
 .admin-calendar-url input { min-height: 38px; padding: 0 8px; border: 1px solid var(--hair-strong); font: inherit; font-size: 0.78rem; color: var(--ink); min-width: 0; width: 100%; }
+
+/* ---------- booked: nobody should wonder whether it worked */
+.booked-backdrop {
+  position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px;
+  background: rgba(7, 7, 7, 0.72); overflow-y: auto; animation: booked-fade 0.18s ease-out;
+}
+.booked {
+  position: relative; width: min(460px, 100%); padding: 44px 28px 26px; margin: 28px 0 0;
+  background: var(--paper); color: var(--text); border-top: 6px solid var(--yellow);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45); display: grid; gap: 12px;
+  animation: booked-rise 0.24s ease-out;
+}
+.booked-check {
+  position: absolute; top: -31px; left: 28px; width: 56px; height: 56px; display: grid; place-items: center;
+  background: var(--yellow); color: var(--ink);
+}
+.booked .kicker { margin: 0; color: var(--muted); }
+.booked h2 { margin: 0; font-family: var(--font-display); font-size: 1.75rem; font-weight: 720; letter-spacing: -0.04em; line-height: 1.05; }
+.booked-lead { margin: 0; }
+.booked-facts { margin: 4px 0; display: grid; background: #fff; border: 1px solid var(--paper-warm); }
+.booked-facts div { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 12px; padding: 10px 14px; border-top: 1px solid var(--paper-warm); }
+.booked-facts div:first-child { border-top: 0; }
+.booked-facts dt { font-size: 0.72rem; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); align-self: center; }
+.booked-facts dd { margin: 0; font-weight: 500; overflow-wrap: anywhere; }
+.booked-facts dd::first-letter { text-transform: uppercase; }
+.booked-mail { margin: 0; padding: 10px 14px; background: #fbf3cc; border-left: 3px solid var(--yellow); font-size: 0.92rem; }
+.booked-mail strong { font-weight: 500; overflow-wrap: anywhere; }
+.booked-mail.is-missing { background: #f9dedc; border-left-color: #b3261e; color: #8c1d18; }
+.booked-change { margin: 0; font-size: 0.86rem; color: var(--muted); }
+.booked-change a { color: inherit; white-space: nowrap; }
+/* Inside the booking section, whose own button rule would paint this one white. */
+.booking .booked .booked-close, .booked-close {
+  justify-self: stretch; width: 100%; min-height: 50px; margin-top: 4px; border: 0; cursor: pointer;
+  background: var(--ink); color: var(--text-on-dark); font: inherit; font-weight: 500; font-size: 1rem;
+}
+.booking .booked .booked-close:hover, .booked-close:hover { background: #2a2a2a; }
+.booking .booked .booked-close:focus-visible, .booked-close:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
+.booking-done { margin: 0; padding: 12px 14px; background: #fbf3cc; border-left: 3px solid var(--yellow); font-weight: 500; }
+@keyframes booked-fade { from { opacity: 0; } }
+@keyframes booked-rise { from { opacity: 0; transform: translateY(12px); } }
+@media (prefers-reduced-motion: reduce) { .booked-backdrop, .booked { animation: none; } }
+@media (max-width: 480px) {
+  .booked { padding: 40px 18px 20px; }
+  .booked-check { left: 18px; }
+  .booked h2 { font-size: 1.5rem; }
+}
