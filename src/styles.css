@@ -2400,3 +2400,20 @@ button.inbox-count { border: 0; cursor: pointer; width: auto; }
   .tg-scroll.is-week-narrow .tg-closed span { writing-mode: vertical-rl; transform: rotate(180deg); letter-spacing: 0.2em; }
   .tg-scroll.is-week-narrow { max-height: 66vh; }
 }
+
+/* The chosen-time line is a button: one tap glides down to the fields. */
+.agenda-picked.is-set { padding: 0; display: block; }
+.booking .agenda-picked.is-set button {
+  width: 100%; min-height: 52px; padding: 10px 14px; margin: 0; border: 0; cursor: pointer;
+  display: flex; align-items: baseline; gap: 4px 10px; flex-wrap: wrap; text-align: left;
+  background: transparent; color: var(--ink); font: inherit; box-shadow: none;
+  touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+.booking .agenda-picked.is-set button:active { background: #e2b500; }
+.booking .agenda-picked.is-set button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.agenda-picked em {
+  flex: 1 1 100%; display: inline-flex; align-items: center; gap: 6px;
+  font-style: normal; font-size: 0.86rem; font-weight: 500; text-decoration: underline; text-underline-offset: 3px;
+}
+/* The fields stop below the sticky site header instead of under it. */
+.booking-fields { scroll-margin-top: calc(var(--header-h, 64px) + 16px); }

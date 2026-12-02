@@ -108,6 +108,7 @@ export function BookingForm() {
   /** The booking that just went through, shown in a popup until it is closed. */
   const [receipt, setReceipt] = useState<Receipt | null>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
+  const fieldsRef = useRef<HTMLDivElement>(null)
   const axisStartRef = useRef(9 * 60)
 
   useEffect(() => {
@@ -448,10 +449,24 @@ export function BookingForm() {
                   {narrow ? (
                     <p className={`agenda-picked${when ? ' is-set' : ''}`} role="status">
                       {when ? (
-                        <>
+                        // The next step is below the grid: one tap glides down to the name, mail and phone fields.
+                        <button
+                          type="button"
+                          aria-label={`${t.agendaKey.chosen}: ${when}. ${t.agendaKey.next}`}
+                          onClick={() => {
+                            const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+                            fieldsRef.current?.scrollIntoView?.({ behavior: calm ? 'auto' : 'smooth', block: 'start' })
+                          }}
+                        >
                           <span>{t.agendaKey.chosen}</span>
                           <strong>{when}</strong>
-                        </>
+                          <em>
+                            {t.agendaKey.next}
+                            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                              <path d="M8 2.5v10M3.5 8.5 8 13l4.5-4.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="square" />
+                            </svg>
+                          </em>
+                        </button>
                       ) : (
                         t.agendaKey.hint
                       )}
@@ -460,7 +475,7 @@ export function BookingForm() {
                 </div>
           {errors.slot && <span role="alert">{errors.slot}</span>}
         </div>
-        <div className="booking-fields">
+        <div className="booking-fields" ref={fieldsRef}>
           <label>
             {t.nameLabel}
             <input value={input.name} autoComplete="name" onChange={(event) => edit({ ...input, name: event.target.value })} />

@@ -67,7 +67,7 @@ export type Copy = {
   monthPrev: string
   monthNext: string
   /** The key and the chosen-time line under the phone's week grid. */
-  agendaKey: { free: string; taken: string; closed: string; picked: string; hint: string; chosen: string }
+  agendaKey: { free: string; taken: string; closed: string; picked: string; hint: string; chosen: string; next: string }
   pickDayHint: string
   dayFull: string
   freeLegend: string
@@ -204,6 +204,7 @@ export const copy: Record<Lang, Copy> = {
       picked: 'jouw keuze',
       hint: 'Tik op een vrije tijd om die te kiezen.',
       chosen: 'Gekozen',
+      next: 'Vul je gegevens in',
     },
     pickDayHint: 'Kies een dag met een stip, dan zie je de vrije tijden.',
     dayFull: 'Geen vrije tijd meer op deze dag.',
@@ -339,6 +340,7 @@ export const copy: Record<Lang, Copy> = {
       picked: 'your choice',
       hint: 'Tap a free time to pick it.',
       chosen: 'Chosen',
+      next: 'Fill in your details',
     },
     pickDayHint: 'Pick a day with a dot to see its free times.',
     dayFull: 'No free time left on this day.',

@@ -733,7 +733,8 @@ test('a phone shows the whole week, with the start time in every free quarter-ho
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(new Date('2026-10-05T12:00:00'))
   const wide = window.matchMedia
-  window.matchMedia = ((query: string) => ({ ...wide(query), matches: true })) as typeof window.matchMedia
+  // A narrow screen, without the reduced-motion preference.
+  window.matchMedia = ((query: string) => ({ ...wide(query), matches: query.includes('max-width') })) as typeof window.matchMedia
   const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
   try {
     render(
@@ -760,6 +761,12 @@ test('a phone shows the whole week, with the start time in every free quarter-ho
     expect(line).toHaveTextContent('di 6 okt 09:00–09:45')
     // The quarter-hours the appointment covers no longer offer their own time.
     expect(screen.getByRole('button', { name: 'di 6 okt 09:15' })).toHaveTextContent('')
+    // The chosen line is a button that glides down to the fields.
+    const scrolled = vi.fn()
+    Element.prototype.scrollIntoView = scrolled
+    await user.click(screen.getByRole('button', { name: 'Gekozen: di 6 okt 09:00–09:45. Vul je gegevens in' }))
+    expect(scrolled).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' })
+    expect((scrolled.mock.contexts[0] as HTMLElement).className).toBe('booking-fields')
   } finally {
     window.matchMedia = wide
     vi.useRealTimers()
