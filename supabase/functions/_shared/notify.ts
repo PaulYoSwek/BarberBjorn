@@ -41,6 +41,8 @@ export async function sendBookingMail(
   booking: MailBooking,
   key: MailKey,
   draft?: { subject?: string; body?: string },
+  /** `keepMailFlag`: do not touch `mail_sent`, which says whether the confirmation went out. */
+  options: { keepMailFlag?: boolean } = {},
 ): Promise<{ sent: boolean }> {
   const lang: Lang = isLang(booking.lang) ? booking.lang : 'nl'
   let subject = draft?.subject?.trim() ?? ''
@@ -64,9 +66,14 @@ export async function sendBookingMail(
     if (!subject) subject = fillTemplate(stored?.subject || fallback.subject, vars)
     if (!text) text = fillTemplate(stored?.body || fallback.body, vars)
   }
-  const result = await sendResend({ to: booking.email, subject, text, html: mailHtml(text, lang, subject, mailButton(key, lang)) })
-  const updated = await db.from('bookings').update({ mail_sent: result.sent }).eq('id', booking.id)
-  if (updated.error) console.error(updated.error.message)
+  const button = mailButton(key, lang)
+  // The plain-text part has no button, so a web link is written out under the text.
+  const plain = button && /^https?:/.test(button.href) && key === 'review' ? `${text}\n\n${button.label}: ${button.href}` : text
+  const result = await sendResend({ to: booking.email, subject, text: plain, html: mailHtml(text, lang, subject, button) })
+  if (!options.keepMailFlag) {
+    const updated = await db.from('bookings').update({ mail_sent: result.sent }).eq('id', booking.id)
+    if (updated.error) console.error(updated.error.message)
+  }
   return result
 }
 

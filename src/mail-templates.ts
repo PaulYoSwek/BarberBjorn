@@ -1,8 +1,8 @@
 import { CONTACT, copy, type Lang } from './content.ts'
 
-export type MailKey = 'thanks' | 'received' | 'accepted' | 'declined' | 'moved'
+export type MailKey = 'thanks' | 'received' | 'accepted' | 'declined' | 'moved' | 'reminder' | 'review'
 
-export const MAIL_KEYS: MailKey[] = ['thanks', 'received', 'accepted', 'declined', 'moved']
+export const MAIL_KEYS: MailKey[] = ['thanks', 'received', 'accepted', 'declined', 'moved', 'reminder', 'review']
 
 /** Dashboard names for the templates. */
 export const MAIL_LABEL: Record<MailKey, string> = {
@@ -11,6 +11,8 @@ export const MAIL_LABEL: Record<MailKey, string> = {
   accepted: 'Ander tijdstip bevestigd',
   declined: 'Ander tijdstip geweigerd',
   moved: 'Afspraak verplaatst',
+  reminder: 'Herinnering, een dag vooraf',
+  review: 'Na afloop: alles naar wens? + review',
 }
 
 const ADDRESS = CONTACT.addressLine
@@ -160,6 +162,62 @@ ${ADDRESS}
 Doesn't this work for you? Just reply to this mail and we'll find another time.
 
 See you then,
+Bjorn`,
+    },
+  },
+  reminder: {
+    nl: {
+      subject: 'Herinnering: je afspraak op {{date}} om {{time}}',
+      body: `Hoi {{name}},
+
+Even een herinnering aan je afspraak bij Bjorn’s Barber:
+
+{{service}}
+{{date}} om {{time}}
+${ADDRESS}
+
+Lukt het toch niet? Laat het zo snel mogelijk weten door deze mail te beantwoorden.
+
+Tot dan,
+Bjorn`,
+    },
+    en: {
+      subject: 'Reminder: your appointment on {{date}} at {{time}}',
+      body: `Hi {{name}},
+
+A quick reminder of your appointment at Bjorn’s Barber:
+
+{{service}}
+{{date}} at {{time}}
+${ADDRESS}
+
+Can't make it after all? Let me know as soon as you can by replying to this mail.
+
+See you then,
+Bjorn`,
+    },
+  },
+  review: {
+    nl: {
+      subject: 'Was alles naar wens bij Bjorn’s Barber?',
+      body: `Hoi {{name}},
+
+Bedankt voor je bezoek. Was alles naar wens? Als er iets niet goed was, beantwoord dan gerust deze mail, dan hoor ik het graag.
+
+Tevreden? Dan help je me enorm met een korte review op Google. Het kost een minuutje.
+
+Tot de volgende keer,
+Bjorn`,
+    },
+    en: {
+      subject: 'Was everything all right at Bjorn’s Barber?',
+      body: `Hi {{name}},
+
+Thanks for coming in. Was everything all right? If something wasn't, just reply to this mail, I'd like to hear it.
+
+Happy with it? A short review on Google would help me a lot. It takes a minute.
+
+See you next time,
 Bjorn`,
     },
   },

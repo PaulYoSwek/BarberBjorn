@@ -37,14 +37,17 @@ export type MailButton = { label: string; href: string }
 
 const RESCHEDULE: Record<Lang, string> = { nl: 'Afspraak verzetten', en: 'Reschedule' }
 const CHOOSE: Record<Lang, string> = { nl: 'Ander moment kiezen', en: 'Pick another time' }
+const REVIEW: Record<Lang, string> = { nl: 'Schrijf een review op Google', en: 'Write a Google review' }
 
 /**
  * The button under a client mail. A client who already has an appointment
  * gets a reply to Bjorn to move it; one whose request was declined is sent
- * back to the agenda; a pending request needs no button at all.
+ * back to the agenda; a pending request needs no button at all. After the
+ * visit the button opens the review form of the shop's Google listing.
  */
 export function mailButton(key: MailKey, lang: Lang): MailButton | null {
   if (key === 'received') return null
+  if (key === 'review') return { label: REVIEW[lang], href: CONTACT.reviewUrl }
   if (key === 'declined') return { label: CHOOSE[lang], href: `${SITE_URL}/#afspraak` }
   return { label: RESCHEDULE[lang], href: `mailto:${CONTACT.email}?subject=${encodeURIComponent(RESCHEDULE[lang])}` }
 }

@@ -205,3 +205,21 @@ test('the preview follows the text being edited, before saving', async () => {
   expect(frame.getAttribute('srcdoc')).toContain('at 14:00 for Cut.')
   expect(saveTemplates).not.toHaveBeenCalled()
 })
+
+test('the automatic reminder and review mails can be edited and previewed like the others', async () => {
+  const user = userEvent.setup()
+  render(<AdminShell />)
+  await user.click(screen.getByRole('button', { name: 'Settings' }))
+  expect(await screen.findByLabelText('Herinnering, een dag vooraf nl onderwerp')).toHaveValue('Herinnering: je afspraak op {{date}} om {{time}}')
+  expect(screen.getByText(/Automatisch, 24 uur voor de afspraak/)).toBeInTheDocument()
+  expect(screen.getByText(/Elke klant krijgt deze één keer/)).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'Na afloop: alles naar wens? + review nl voorbeeld' }))
+  const frame = screen.getByTitle('Mail Na afloop: alles naar wens? + review nl') as HTMLIFrameElement
+  expect(frame.getAttribute('srcdoc')).toContain('Schrijf een review op Google')
+  expect(frame.getAttribute('srcdoc')).toContain('search.google.com/local/writereview')
+  // Untouched starting texts are not written to the database.
+  await user.keyboard('{Escape}')
+  await user.click(screen.getByRole('button', { name: 'Opslaan' }))
+  const saved = saveTemplates.mock.calls[0]?.[0] ?? []
+  expect(saved.some((item: { key: string }) => item.key === 'reminder' || item.key === 'review')).toBe(false)
+})

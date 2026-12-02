@@ -37,3 +37,15 @@ test('mailing a time request again picks the received mail until Bjorn decides',
   expect(templateFor({ status: 'declined', kind: 'custom' })).toBe('declined')
   expect(templateFor({ status: 'confirmed', kind: 'slot' })).toBe('thanks')
 })
+
+test('the mail after a visit carries a button to the Google review form', () => {
+  expect(mailButton('review', 'nl')).toEqual({
+    label: 'Schrijf een review op Google',
+    href: 'https://search.google.com/local/writereview?placeid=ChIJQSDd0T2Bw0cRSHlqRiUIc5A',
+  })
+  expect(mailButton('review', 'en')?.label).toBe('Write a Google review')
+  // The reminder keeps the way to move the appointment.
+  expect(mailButton('reminder', 'nl')?.label).toBe('Afspraak verzetten')
+  const html = mailHtml('Hoi Sam', 'nl', 'Was alles naar wens?', mailButton('review', 'nl'))
+  expect(html).toContain('href="https://search.google.com/local/writereview?placeid=ChIJQSDd0T2Bw0cRSHlqRiUIc5A"')
+})

@@ -38,6 +38,8 @@ const MAIL_WHEN: Partial<Record<TemplateSave['key'], string>> = {
   accepted: 'Als jij zo’n aanvraag accepteert.',
   declined: 'Als jij zo’n aanvraag weigert.',
   moved: 'Als jij een afspraak naar een ander moment verplaatst.',
+  reminder: 'Automatisch, 24 uur voor de afspraak. Niet als de afspraak pas kort daarvoor is gemaakt.',
+  review: 'Automatisch, een uur na de afspraak, met een knop naar je Google-reviews. Elke klant krijgt deze één keer.',
 }
 
 function snap(minutes: number): number {

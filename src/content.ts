@@ -109,6 +109,8 @@ export const CONTACT = {
   addressFull: 'Ferdinandstraat 21, 4571 AN Axel',
   instagram: 'https://www.instagram.com/bjornrijckaert',
   instagramHandle: '@bjornrijckaert',
+  /** Opens the "write a review" form of the shop's Google listing ("Bjorn’s barber", Ferdinandstraat 21). */
+  reviewUrl: 'https://search.google.com/local/writereview?placeid=ChIJQSDd0T2Bw0cRSHlqRiUIc5A',
 }
 
 const services = {
