@@ -2417,3 +2417,19 @@ button.inbox-count { border: 0; cursor: pointer; width: auto; }
 }
 /* The fields stop below the sticky site header instead of under it. */
 .booking-fields { scroll-margin-top: calc(var(--header-h, 64px) + 16px); }
+
+/* agenda koppelen: what is ready, and when each calendar last came for it */
+.admin-calendar-status { display: grid; gap: 8px; padding: 12px 14px; background: #faf8f3; border: 1px solid var(--hair); border-left: 3px solid var(--yellow); }
+.admin-calendar-status p { margin: 0; font-size: 0.84rem; }
+.admin-calendar-status ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.admin-calendar-status li { display: flex; justify-content: space-between; gap: 10px; font-size: 0.8rem; }
+.admin-calendar-status li em { font-style: normal; color: var(--muted); text-align: right; }
+.admin-calendar-status li.is-seen em { color: #1d6b3a; font-weight: 600; }
+.admin-calendar-status li.is-seen em::before { content: '✓ '; }
+.admin-calendar-check { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.admin-calendar-check button {
+  width: auto; min-height: 38px; padding: 0 14px; cursor: pointer;
+  border: 1px solid var(--ink); background: var(--ink); color: #f4f1ea; font-weight: 700; font-size: 0.8rem;
+}
+.admin-calendar-check button:disabled { opacity: 0.6; cursor: default; }
+.admin-calendar-check span { font-size: 0.74rem; color: var(--muted); }

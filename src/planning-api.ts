@@ -694,13 +694,34 @@ export function saveOrder(bookingId: string, order: { charged: number | null; it
 }
 
 /** The secret feed link for Google Calendar, Outlook and Apple Calendar. Dashboard only. */
-export async function loadCalendarLink(): Promise<{ url: string; name: string }> {
+export type CalendarLink = {
+  url: string
+  name: string
+  /** What the feed holds right now. */
+  bookings: number
+  blocks: number
+  /** When each calendar app last fetched the feed; null when that is not recorded yet. */
+  fetches: { app: string; at: string }[] | null
+}
+
+export async function loadCalendarLink(): Promise<CalendarLink> {
   if (!supabase) throw new Error('offline')
   const { data, error } = await supabase.functions.invoke('calendar-feed', { body: {} })
   const failed = failurePayload(data)
   if (failed) throw new Error(failed)
   if (error) throw new Error(await invokeDetail(error))
-  const record = (data ?? {}) as { url?: unknown; name?: unknown }
+  const record = (data ?? {}) as { url?: unknown; name?: unknown; bookings?: unknown; blocks?: unknown; fetches?: unknown }
   if (typeof record.url !== 'string' || !record.url) throw new Error('offline')
-  return { url: record.url, name: typeof record.name === 'string' ? record.name : 'Afspraken' }
+  const fetches = Array.isArray(record.fetches)
+    ? (record.fetches as { app?: unknown; at?: unknown }[])
+        .filter((item) => typeof item?.app === 'string' && typeof item?.at === 'string')
+        .map((item) => ({ app: item.app as string, at: item.at as string }))
+    : null
+  return {
+    url: record.url,
+    name: typeof record.name === 'string' ? record.name : 'Afspraken',
+    bookings: typeof record.bookings === 'number' ? record.bookings : 0,
+    blocks: typeof record.blocks === 'number' ? record.blocks : 0,
+    fetches,
+  }
 }

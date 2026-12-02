@@ -26,7 +26,12 @@ export default async function handler(req, res) {
   }
   try {
     const upstream = await fetch(`${base}/functions/v1/calendar-feed?token=${encodeURIComponent(token)}`, {
-      headers: { Authorization: `Bearer ${key}`, apikey: key },
+      headers: {
+        Authorization: `Bearer ${key}`,
+        apikey: key,
+        // Which calendar is fetching, so the dashboard can show when Google or Outlook last came by.
+        'x-calendar-agent': String(req.headers['user-agent'] ?? '').slice(0, 200),
+      },
     })
     const body = await upstream.text()
     res.status(upstream.status)

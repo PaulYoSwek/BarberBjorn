@@ -659,7 +659,7 @@ test('a week across new year shows both years', async () => {
 })
 
 test('the agenda offers the appointments as a calendar to subscribe to', async () => {
-  loadCalendarLink.mockResolvedValue({ url: 'https://x.supabase.co/functions/v1/calendar-feed?token=abc', name: 'Afspraken' })
+  loadCalendarLink.mockResolvedValue({ url: 'https://x.supabase.co/functions/v1/calendar-feed?token=abc', name: 'Afspraken', bookings: 3, blocks: 1, fetches: null })
   await openReady()
   const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
   const block = screen.getByRole('region', { name: 'Agenda koppelen' })
@@ -672,4 +672,40 @@ test('the agenda offers the appointments as a calendar to subscribe to', async (
   expect(within(block).getByRole('link', { name: 'Outlook' }).getAttribute('href')).toContain('outlook.live.com/calendar/0/addfromweb')
   expect(within(block).getByRole('link', { name: 'iPhone / Mac' })).toHaveAttribute('href', 'webcal://x.supabase.co/functions/v1/calendar-feed?token=abc')
   expect(within(block).getByDisplayValue('https://x.supabase.co/functions/v1/calendar-feed?token=abc')).toBeInTheDocument()
+})
+
+test('the calendar block says what is ready and when each calendar last fetched it', async () => {
+  loadCalendarLink.mockResolvedValue({
+    url: 'https://www.bjornsbarber.nl/api/agenda?token=abc',
+    name: 'Afspraken',
+    bookings: 74,
+    blocks: 1,
+    // The test clock stands at 5 October 2026, 08:00 local time.
+    fetches: [{ app: 'google', at: new Date('2026-10-05T07:46:00').toISOString() }],
+  })
+  await openReady()
+  const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+  const block = screen.getByRole('region', { name: 'Agenda koppelen' })
+  await user.click(within(block).getByRole('button', { name: 'Koppelen aan Google of Outlook' }))
+  const status = within(block).getByRole('status')
+  expect(status).toHaveTextContent('Klaar om op te halen: 74 afspraken en 1 eigen blok.')
+  expect(status).toHaveTextContent('Google Agendaopgehaald 14 min geleden')
+  expect(status).toHaveTextContent('Outlooknog niet opgehaald')
+
+  // Checking again reads the latest state.
+  loadCalendarLink.mockResolvedValue({
+    url: 'https://www.bjornsbarber.nl/api/agenda?token=abc',
+    name: 'Afspraken',
+    bookings: 75,
+    blocks: 2,
+    fetches: [
+      { app: 'google', at: new Date('2026-10-05T07:46:00').toISOString() },
+      { app: 'outlook', at: new Date('2026-10-05T07:59:30').toISOString() },
+    ],
+  })
+  await user.click(within(block).getByRole('button', { name: 'Controleer agenda’s' }))
+  expect(loadCalendarLink).toHaveBeenCalledTimes(2)
+  expect(status).toHaveTextContent('75 afspraken en 2 eigen blokken')
+  expect(status).toHaveTextContent('Outlookopgehaald zojuist')
+  expect(status).toHaveTextContent('Gecontroleerd om 08:00')
 })

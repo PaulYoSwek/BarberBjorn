@@ -19,6 +19,48 @@ export type FeedBooking = {
   paid?: boolean
 }
 
+/** A time Bjorn closed himself in the dashboard: the cleaner, a break, a day off. */
+export type FeedBlock = {
+  id: string
+  title: string
+} & (
+  | { /** UTC instant, ISO 8601. */ start: string; minutes: number }
+  | { /** A whole day, yyyy-mm-dd. */ date: string }
+)
+
+export type BlockRow = { date: string; time?: string; reason?: string }
+export type MergedBlock = { date: string; time?: string; minutes: number; reason: string }
+
+function minutesOf(time: string): number {
+  const [hours, minutes] = time.split(':').map(Number)
+  return hours * 60 + minutes
+}
+
+/**
+ * The dashboard stores a closed time per quarter-hour. A calendar wants one
+ * block per stretch: neighbouring quarter-hours with the same reason become one.
+ * Whole days stay whole days.
+ */
+export function mergeBlocks(rows: BlockRow[], slot = 15): MergedBlock[] {
+  const merged: MergedBlock[] = []
+  const sorted = rows
+    .map((row) => ({ date: row.date.slice(0, 10), time: row.time ? row.time.slice(0, 5) : undefined, reason: (row.reason ?? '').trim() }))
+    .sort((a, b) => a.date.localeCompare(b.date) || (a.time ?? '').localeCompare(b.time ?? ''))
+  for (const row of sorted) {
+    if (!row.time) {
+      merged.push({ date: row.date, minutes: 0, reason: row.reason })
+      continue
+    }
+    const last = merged[merged.length - 1]
+    if (last && last.time && last.date === row.date && last.reason === row.reason && minutesOf(last.time) + last.minutes === minutesOf(row.time)) {
+      last.minutes += slot
+    } else {
+      merged.push({ date: row.date, time: row.time, minutes: slot, reason: row.reason })
+    }
+  }
+  return merged
+}
+
 export type FeedInfo = {
   name: string
   location: string
@@ -59,7 +101,7 @@ function fold(line: string): string {
   return parts.join('\r\n ')
 }
 
-export function calendarFeed(bookings: FeedBooking[], info: FeedInfo, now = new Date()): string {
+export function calendarFeed(bookings: FeedBooking[], info: FeedInfo, now = new Date(), blocks: FeedBlock[] = []): string {
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
@@ -98,8 +140,39 @@ export function calendarFeed(bookings: FeedBooking[], info: FeedInfo, now = new 
       'END:VEVENT',
     )
   }
+  for (const block of blocks) {
+    const head = ['BEGIN:VEVENT', `UID:${block.id}@${info.domain}`, `DTSTAMP:${created}`]
+    if ('date' in block) {
+      const day = new Date(`${block.date}T12:00:00Z`)
+      if (Number.isNaN(day.getTime())) continue
+      const next = new Date(day.getTime() + 24 * 60 * 60_000)
+      const plain = (date: Date) => date.toISOString().slice(0, 10).replace(/-/g, '')
+      head.push(`DTSTART;VALUE=DATE:${plain(day)}`, `DTEND;VALUE=DATE:${plain(next)}`)
+    } else {
+      const start = new Date(block.start)
+      if (Number.isNaN(start.getTime())) continue
+      head.push(`DTSTART:${stamp(start)}`, `DTEND:${stamp(new Date(start.getTime() + block.minutes * 60_000))}`)
+    }
+    lines.push(
+      ...head,
+      `SUMMARY:${text(block.title)}`,
+      `DESCRIPTION:${text(['Zelf dichtgezet in het dashboard.', `Dashboard: ${info.dashboard}`].join('\n'))}`,
+      `LOCATION:${text(info.location)}`,
+      'STATUS:CONFIRMED',
+      'TRANSP:OPAQUE',
+      'END:VEVENT',
+    )
+  }
   lines.push('END:VCALENDAR')
   return lines.map(fold).join('\r\n') + '\r\n'
+}
+
+/** Which calendar is fetching the feed, from its user agent; "other" covers browsers and tests. */
+export function calendarApp(agent: string): 'google' | 'outlook' | 'apple' | 'other' {
+  if (/Google-Calendar-Importer/i.test(agent)) return 'google'
+  if (/Microsoft|Outlook|Exchange/i.test(agent)) return 'outlook'
+  if (/dataaccessd|CalendarAgent|iOS\/|iPhone|iPad|macOS|Mac OS X.*CalendarAgent/i.test(agent)) return 'apple'
+  return 'other'
 }
 
 /** Links that open the subscribe screen of each calendar app for a feed URL. */
