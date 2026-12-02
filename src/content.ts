@@ -102,7 +102,7 @@ export const CREDIT = {
 }
 
 export const CONTACT = {
-  email: 'bjorn899@hotmail.com',
+  email: 'bjorn889@hotmail.com',
   phone: '+31 6 48163783',
   phoneHref: 'tel:+31648163783',
   addressLine: 'Ferdinandstraat 21, Axel',

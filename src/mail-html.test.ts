@@ -15,7 +15,7 @@ test('the html mail keeps Bjorn’s paragraphs and line breaks and escapes what 
 test('the html mail carries the logo, the given button and the contact details', () => {
   const html = mailHtml('Hi Sam', 'en', '', mailButton('thanks', 'en'))
   expect(html).toContain('https://www.bjornsbarber.nl/logo-lockup-white.png')
-  expect(html).toContain('href="mailto:bjorn899@hotmail.com?subject=Reschedule"')
+  expect(html).toContain('href="mailto:bjorn889@hotmail.com?subject=Reschedule"')
   expect(html).toContain('>Reschedule</a>')
   expect(html).toContain('Ferdinandstraat 21, 4571 AN Axel')
   expect(html).toContain('href="tel:+31648163783"')
@@ -23,7 +23,7 @@ test('the html mail carries the logo, the given button and the contact details',
 })
 
 test('a booked client is offered to move the appointment, a declined one to pick again', () => {
-  expect(mailButton('thanks', 'nl')).toEqual({ label: 'Afspraak verzetten', href: 'mailto:bjorn899@hotmail.com?subject=Afspraak%20verzetten' })
+  expect(mailButton('thanks', 'nl')).toEqual({ label: 'Afspraak verzetten', href: 'mailto:bjorn889@hotmail.com?subject=Afspraak%20verzetten' })
   expect(mailButton('accepted', 'nl')?.label).toBe('Afspraak verzetten')
   expect(mailButton('moved', 'en')?.label).toBe('Reschedule')
   expect(mailButton('declined', 'nl')).toEqual({ label: 'Ander moment kiezen', href: 'https://www.bjornsbarber.nl/#afspraak' })
