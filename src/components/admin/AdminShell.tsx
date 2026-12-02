@@ -219,6 +219,10 @@ export function AdminShell({ pending, onLogout }: Props) {
             onBooked={onBooked}
             onUpdated={onUpdated}
             onRemoved={onRemoved}
+            products={products}
+            prices={prices}
+            onOrderSaved={onOrderSaved}
+            onPaid={onPaid}
           />
         ) : null}
         {tab === 'finance' ? <AdminFinance rows={rows} prices={prices} /> : null}

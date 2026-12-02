@@ -70,7 +70,7 @@ export function momentOf(row: Pick<InboxRow, 'start' | 'minutes'>, now = new Dat
   return 'coming'
 }
 
-export type When = 'coming' | 'today' | 'over' | 'all'
+export type When = 'coming' | 'today' | 'over' | 'unpaid' | 'all'
 export type InboxFilter = { when: When; status: '' | InboxRow['status'] | 'paid' | 'unpaid'; service: string; query: string }
 export const DEFAULT_FILTER: InboxFilter = { when: 'coming', status: '', service: '', query: '' }
 
@@ -78,6 +78,7 @@ const WHEN_LABEL: Record<When, string> = {
   coming: 'Komend',
   today: 'Vandaag',
   over: 'Geweest',
+  unpaid: 'Niet afgerekend',
   all: 'Alles',
 }
 
@@ -85,6 +86,8 @@ function matchesWhen(row: InboxRow, when: When, now: Date): boolean {
   if (when === 'all') return true
   if (when === 'today') return row.start.slice(0, 10) === wallOf(now).slice(0, 10)
   const over = momentOf(row, now) === 'over'
+  // Been, went ahead, and nobody marked it paid yet.
+  if (when === 'unpaid') return over && row.status === 'confirmed' && row.paid === false
   return when === 'over' ? over : !over
 }
 
@@ -281,10 +284,13 @@ export function AdminInbox({
   const now = new Date()
   const shown = filterInbox(rows, filter, now)
   const groups = grouped(shown, now)
-  const whenCounts = (Object.keys(WHEN_LABEL) as When[]).map((when) => ({
-    when,
-    count: rows.filter((row) => matchesWhen(row, when, now) && matchesRest(row, filter)).length,
-  }))
+  // "Niet afgerekend" only means something once payment is tracked.
+  const whenCounts = (Object.keys(WHEN_LABEL) as When[])
+    .filter((when) => when !== 'unpaid' || tracksPayment)
+    .map((when) => ({
+      when,
+      count: rows.filter((row) => matchesWhen(row, when, now) && matchesRest(row, filter)).length,
+    }))
   const services = useMemo(() => [...new Set(rows.map((row) => row.service))].sort(), [rows])
   const filtered =
     filter.status !== DEFAULT_FILTER.status || filter.service !== '' || filter.query.trim() !== '' || filter.when !== DEFAULT_FILTER.when
@@ -318,6 +324,7 @@ export function AdminInbox({
                 type="button"
                 role="radio"
                 aria-checked={filter.when === when}
+                className={when === 'unpaid' && count > 0 ? 'is-due' : undefined}
                 onClick={() => setFilter({ ...filter, when })}
               >
                 {WHEN_LABEL[when]} <span>{count}</span>
@@ -395,6 +402,16 @@ export function AdminInbox({
         <AdminBookingDetail
           row={editRow}
           stamp={stampOf(editRow.start).replace(/ om \d{2}:\d{2}$/, '')}
+          total={formatMoney(bookingMoney(editRow, prices).total)}
+          onPaid={(row, paid) => {
+            setNotice(null)
+            setDone(paid ? `${row.name} heeft betaald. Telt nu mee in de omzet.` : `${row.name} staat weer op nog niet betaald.`)
+            onPaid?.(row.id, paid)
+          }}
+          onCheckout={(row) => {
+            setEditId(null)
+            setOrderId(row.id)
+          }}
           onClose={() => setEditId(null)}
           onChanged={(row) => {
             setEditId(null)

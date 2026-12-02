@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { BLOCK_COLORS, blockHex, REASON_MAX, type BlockColor } from '../../block-colors'
-import { copy } from '../../content'
+import { copy, type ServiceId } from '../../content'
+import { bookingMoney, formatMoney, type OrderItem, type Product } from '../../finance'
 import { addDaysIso, COPY_WEEKS, weekHoursFromDays, type BlockPattern } from '../../planning'
 import { adminWrite, loadAdminBlocks, loadPublicSchedule, publishLiveSchedule, type InboxRow } from '../../planning-api'
 import {
@@ -18,6 +19,7 @@ import { serviceName } from './admin-defaults'
 import { AdminBookingDetail } from './AdminBookingDetail'
 import { AdminCalendarLink } from './AdminCalendarLink'
 import { AdminPlan, type PlanCheck } from './AdminPlan'
+import { OrderEditor } from './OrderEditor'
 import { axisOf, blockStyle, TimeGrid, type GridColumn } from '../TimeGrid'
 
 /** Height of an hour in the planning: a quarter-hour stays easy to tap. */
@@ -180,12 +182,17 @@ type Props = {
   onUpdated?: (row: InboxRow) => void
   /** An appointment was removed. */
   onRemoved?: (id: string) => void
+  /** For paying from an appointment: products for the Bon and today's service prices. */
+  products?: Product[]
+  prices?: Partial<Record<ServiceId, string>>
+  onOrderSaved?: (id: string, charged: number | null, items: OrderItem[], paid?: boolean) => void
+  onPaid?: (id: string, paid: boolean) => void
 }
 
 /** What a tap on a free quarter-hour does. */
 type Mode = 'shut' | 'plan'
 
-export function AdminAgenda({ clients = [], onBooked, onUpdated, onRemoved }: Props) {
+export function AdminAgenda({ clients = [], onBooked, onUpdated, onRemoved, products = [], prices = {}, onOrderSaved, onPaid }: Props) {
   const people = clients
   const [cloud, setCloud] = useState<Schedule>(defaultSchedule)
   const [edition, setEdition] = useState(0)
@@ -207,6 +214,8 @@ export function AdminAgenda({ clients = [], onBooked, onUpdated, onRemoved }: Pr
   const [done, setDone] = useState<string | null>(null)
   const [copying, setCopying] = useState(false)
   const [detail, setDetail] = useState<InboxRow | null>(null)
+  /** The appointment whose Bon is open. */
+  const [order, setOrder] = useState<InboxRow | null>(null)
   const [note, setNote] = useState<Note>(NO_NOTE)
   const [mode, setMode] = useState<Mode>('shut')
   const [plan, setPlan] = useState<{ date: string; time: string; stamp: string } | null>(null)
@@ -728,7 +737,35 @@ export function AdminAgenda({ clients = [], onBooked, onUpdated, onRemoved }: Pr
           onClose={() => setDetail(null)}
           onChanged={edited}
           onDeleted={removed}
+          total={formatMoney(bookingMoney(detail, prices).total)}
+          onPaid={(row, paid) => {
+            setDetail({ ...row, paid })
+            setDone(paid ? `${row.name} heeft betaald. Telt nu mee in de omzet.` : `${row.name} staat weer op nog niet betaald.`)
+            onPaid?.(row.id, paid)
+          }}
+          onCheckout={(row) => {
+            setDetail(null)
+            setOrder(row)
+          }}
         />
+      ) : null}
+      {order ? (
+        <div className="admin-modal" onClick={(event) => event.target === event.currentTarget && setOrder(null)}>
+          <div className="admin-bon-modal" role="dialog" aria-modal="true" aria-label={`Bon ${order.name}`}>
+            <OrderEditor
+              row={order}
+              products={products}
+              prices={prices}
+              onClose={() => setOrder(null)}
+              onSaved={(id, charged, items, paid) => {
+                const total = formatMoney(bookingMoney({ ...order, charged, items }, prices).total)
+                setOrder(null)
+                setDone(`Bon van ${order.name} opgeslagen: ${total}${paid === true ? ', betaald' : paid === false ? ', nog niet betaald' : ''}.`)
+                onOrderSaved?.(id, charged, items, paid)
+              }}
+            />
+          </div>
+        </div>
       ) : null}
       {narrow && focused.length === 0 && visible.length > 1 ? (
         <div className="admin-day-nav">

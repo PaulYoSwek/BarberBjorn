@@ -12,6 +12,12 @@ type Props = {
   onClose: () => void
   onChanged: (row: InboxRow) => void
   onDeleted: (row: InboxRow) => void
+  /** What the appointment costs, e.g. "€27,50"; shown in the pay section. */
+  total?: string
+  /** The client paid, or the mark was taken back. Leaving it out hides the pay buttons. */
+  onPaid?: (row: InboxRow, paid: boolean) => void
+  /** Opens the Bon for this appointment: discount, products and paid. */
+  onCheckout?: (row: InboxRow) => void
 }
 
 const STATUS_LABEL: Record<InboxRow['status'], string> = {
@@ -36,7 +42,7 @@ function errorText(error: string): string {
 }
 
 /** A booked appointment: who and when, change the service, or remove it. */
-export function AdminBookingDetail({ row, stamp, onClose, onChanged, onDeleted }: Props) {
+export function AdminBookingDetail({ row, stamp, onClose, onChanged, onDeleted, total, onPaid, onCheckout }: Props) {
   const catalog = serviceCatalog()
   const choices = offered(catalog)
   // A service Bjorn has since hidden still shows for the appointment that has it.
@@ -46,6 +52,7 @@ export function AdminBookingDetail({ row, stamp, onClose, onChanged, onDeleted }
   const [confirming, setConfirming] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [paying, setPaying] = useState(false)
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -68,6 +75,16 @@ export function AdminBookingDetail({ row, stamp, onClose, onChanged, onDeleted }
     setBusy(false)
     if (!result.ok) return setError(errorText(result.error))
     onChanged({ ...row, service, minutes: chosen.minutes, price: chosen.price, charged: null })
+  }
+
+  async function markPaid(paid: boolean) {
+    if (paying) return
+    setPaying(true)
+    setError(null)
+    const result = await adminWrite({ type: 'bookingPaid', id: row.id, paid })
+    setPaying(false)
+    if (!result.ok) return setError('Afrekenen mislukt. Probeer het nog eens.')
+    onPaid?.(row, paid)
   }
 
   async function remove() {
@@ -135,6 +152,34 @@ export function AdminBookingDetail({ row, stamp, onClose, onChanged, onDeleted }
             Sluiten
           </button>
         </div>
+
+        {row.status === 'confirmed' && (onPaid || onCheckout) ? (
+          <div className="admin-booking-pay" role="group" aria-label="Afrekenen">
+            <p className="admin-booking-pay-line">
+              <span>Afrekenen</span>
+              {total ? <strong>{total}</strong> : null}
+              {row.paid === true ? <em className="is-paid">Betaald</em> : null}
+              {row.paid === false ? <em className="is-unpaid">Nog niet betaald</em> : null}
+            </p>
+            <div className="admin-plan-actions">
+              {row.paid === false && onPaid ? (
+                <button type="button" className="admin-booking-paid" disabled={paying} onClick={() => void markPaid(true)}>
+                  {paying ? 'Bezig…' : 'Betaald'}
+                </button>
+              ) : null}
+              {onCheckout ? (
+                <button type="button" onClick={() => onCheckout(row)}>
+                  Bon: korting of producten
+                </button>
+              ) : null}
+              {row.paid === true && onPaid ? (
+                <button type="button" disabled={paying} onClick={() => void markPaid(false)}>
+                  {paying ? 'Bezig…' : 'Toch niet betaald'}
+                </button>
+              ) : null}
+            </div>
+          </div>
+        ) : null}
 
         <div className="admin-booking-danger">
           {confirming ? (

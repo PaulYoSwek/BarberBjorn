@@ -559,3 +559,40 @@ test('without payment tracking there are no paid marks', async () => {
   expect(within(row('Kim Confirmed')).queryByRole('button', { name: 'Kim Confirmed betaald' })).not.toBeInTheDocument()
   expect(screen.queryByRole('option', { name: 'Nog niet betaald' })).not.toBeInTheDocument()
 })
+
+test('a quick filter lists what still has to be paid, and the dialog can settle it', async () => {
+  adminWrite.mockReset()
+  adminWrite.mockResolvedValue({ ok: true })
+  vi.setSystemTime(new Date('2026-10-07T12:00:00'))
+  const done = { ...confirmed, id: 'done-1', name: 'Pia Paid', paid: true }
+  const open = { ...confirmed, id: 'open-1', name: 'Olaf Open', start: '2026-10-06T11:00:00', paid: false }
+  const ahead = { ...confirmed, id: 'ahead-1', name: 'Fenna Future', start: '2026-10-09T11:00:00', paid: false }
+  loadInbox.mockResolvedValue([done, open, ahead])
+  const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+  render(<AdminShell />)
+  await user.click(await screen.findByRole('button', { name: 'Afspraken' }))
+  // Only an appointment that has been and is not paid counts; a future one does not.
+  const due = screen.getByRole('radio', { name: 'Niet afgerekend 1' })
+  await user.click(due)
+  expect(screen.getByText('Olaf Open')).toBeInTheDocument()
+  expect(screen.queryByText('Pia Paid')).not.toBeInTheDocument()
+  expect(screen.queryByText('Fenna Future')).not.toBeInTheDocument()
+
+  // The dialog of an appointment has the same pay section as the agenda.
+  await user.click(screen.getByRole('button', { name: 'Olaf Open wijzigen' }))
+  const pay = within(screen.getByRole('dialog', { name: 'Boeking' })).getByRole('group', { name: 'Afrekenen' })
+  expect(pay).toHaveTextContent('€15')
+  expect(pay).toHaveTextContent('Nog niet betaald')
+  loadInbox.mockResolvedValue([done, { ...open, paid: true }, ahead])
+  await user.click(within(pay).getByRole('button', { name: 'Betaald' }))
+  expect(adminWrite).toHaveBeenCalledWith({ type: 'bookingPaid', id: 'open-1', paid: true })
+  expect(await screen.findByText('Olaf Open heeft betaald. Telt nu mee in de omzet.')).toBeInTheDocument()
+})
+
+test('without payment tracking there is no unpaid quick filter', async () => {
+  loadInbox.mockResolvedValue([confirmed])
+  render(<AdminShell />)
+  await userEvent.click(await screen.findByRole('button', { name: 'Afspraken' }))
+  expect(screen.getByRole('radio', { name: /Geweest/ })).toBeInTheDocument()
+  expect(screen.queryByRole('radio', { name: /Niet afgerekend/ })).not.toBeInTheDocument()
+})

@@ -709,3 +709,25 @@ test('the calendar block says what is ready and when each calendar last fetched 
   expect(status).toHaveTextContent('Outlookopgehaald zojuist')
   expect(status).toHaveTextContent('Gecontroleerd om 08:00')
 })
+
+test('an appointment in the agenda can be settled from its dialog, or through the Bon', async () => {
+  loadInbox.mockResolvedValue(DEMO_INBOX.map((row) => ({ ...row, paid: false })))
+  await openReady()
+  const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+  await user.click(await screen.findByRole('button', { name: 'ma 5 okt 10:00 geboekt Jan de Vries' }))
+  const dialog = screen.getByRole('dialog', { name: 'Boeking' })
+  const pay = within(dialog).getByRole('group', { name: 'Afrekenen' })
+  expect(pay).toHaveTextContent('Nog niet betaald')
+  await user.click(within(pay).getByRole('button', { name: 'Betaald' }))
+  expect(adminWrite).toHaveBeenCalledWith({ type: 'bookingPaid', id: 'demo-jan', paid: true })
+  // The dialog stays open and now says so; the mark can be taken back.
+  expect(within(screen.getByRole('dialog', { name: 'Boeking' })).getByRole('group', { name: 'Afrekenen' })).toHaveTextContent('Betaald')
+  expect(screen.getByRole('button', { name: 'Toch niet betaald' })).toBeInTheDocument()
+  expect(screen.getByRole('status')).toHaveTextContent('Jan de Vries heeft betaald.')
+
+  // The Bon opens from the same place, for a discount or products.
+  await user.click(screen.getByRole('button', { name: 'Bon: korting of producten' }))
+  expect(screen.queryByRole('dialog', { name: 'Boeking' })).not.toBeInTheDocument()
+  expect(screen.getByRole('dialog', { name: 'Bon Jan de Vries' })).toBeInTheDocument()
+  expect(screen.getByLabelText(/Klant heeft betaald/)).toBeChecked()
+})
