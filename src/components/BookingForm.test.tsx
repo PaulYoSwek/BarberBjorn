@@ -726,3 +726,42 @@ test('the popup is honest when the confirmation mail could not be sent', async (
     vi.useRealTimers()
   }
 })
+
+test('a phone shows the whole week, with the start time in every free quarter-hour', async () => {
+  window.history.replaceState(null, '', '/?lang=nl')
+  localStorage.clear()
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-10-05T12:00:00'))
+  const wide = window.matchMedia
+  window.matchMedia = ((query: string) => ({ ...wide(query), matches: true })) as typeof window.matchMedia
+  const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+  try {
+    render(
+      <LanguageProvider>
+        <BookingForm />
+      </LanguageProvider>,
+    )
+    await user.click(screen.getByRole('button', { name: /^Knippen \d+ min · €/ }))
+    // Several days of the week side by side, and no day-by-day arrows.
+    const tuesday = screen.getByRole('button', { name: 'di 6 okt 09:00' })
+    expect(screen.getByRole('button', { name: 'wo 7 okt 09:00' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'vr 9 okt 09:00' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Volgende dag' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Volgende week' })).toBeInTheDocument()
+    expect(tuesday).toHaveTextContent('09:00')
+    expect(screen.getByRole('button', { name: 'di 6 okt 09:15' })).toHaveTextContent('09:15')
+    // The key says what the colours mean; nothing is chosen yet.
+    expect(screen.getByText('jouw keuze')).toBeInTheDocument()
+    const line = screen.getAllByRole('status').find((item) => item.className.includes('agenda-picked'))!
+    expect(line).toHaveTextContent('Tik op een vrije tijd om die te kiezen.')
+    await user.click(tuesday)
+    expect(tuesday).toHaveAttribute('aria-pressed', 'true')
+    expect(line).toHaveTextContent('Gekozen')
+    expect(line).toHaveTextContent('di 6 okt 09:00–09:45')
+    // The quarter-hours the appointment covers no longer offer their own time.
+    expect(screen.getByRole('button', { name: 'di 6 okt 09:15' })).toHaveTextContent('')
+  } finally {
+    window.matchMedia = wide
+    vi.useRealTimers()
+  }
+})

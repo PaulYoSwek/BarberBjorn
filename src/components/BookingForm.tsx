@@ -31,6 +31,8 @@ const WEEKDAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const
 const REFRESH_MS = 60_000
 /** Height of an hour in the agenda: a quarter-hour is a comfortable tap. */
 const PX_PER_HOUR = 96
+/** On a phone the quarter-hours are a little taller: they are tapped with a thumb and carry their time. */
+const PX_PER_HOUR_NARROW = 112
 const NARROW = '(max-width: 800px)'
 
 function monthIndex(date: string) {
@@ -100,7 +102,7 @@ export function BookingForm() {
   /** The day in focus; empty means "the first day with a free time". */
   const [pickedDate, setPickedDate] = useState('')
   const [hover, setHover] = useState('')
-  // Phones show one day at a time; wider screens the whole week.
+  // Phones show the same week as wider screens, with the start time written in every free quarter-hour.
   const [narrow, setNarrow] = useState(() => window.matchMedia(NARROW).matches)
   const [latched, setLatched] = useState(false)
   /** The booking that just went through, shown in a popup until it is closed. */
@@ -197,11 +199,10 @@ export function BookingForm() {
   const picked = byDate.has(pickedDate) ? pickedDate : (firstBookableDate(days) ?? days[0].date)
   const focusIndex = Math.max(0, days.findIndex((day) => day.date === picked))
   const weekDays = days.slice(Math.floor(focusIndex / 7) * 7, Math.floor(focusIndex / 7) * 7 + 7)
-  const shownDays = narrow ? [days[focusIndex]] : weekDays
+  const shownDays = weekDays
+  const pxPerHour = narrow ? PX_PER_HOUR_NARROW : PX_PER_HOUR
   const weekIndex = Math.floor(focusIndex / 7)
   const lastWeekIndex = Math.floor((days.length - 1) / 7)
-  const dayBack = focusIndex > 0
-  const dayForward = focusIndex < days.length - 1
   const weekBack = weekIndex > 0
   const weekForward = weekIndex < lastWeekIndex
   /** Moves the day in focus by a number of days, staying inside the horizon. */
@@ -299,9 +300,9 @@ export function BookingForm() {
   useEffect(() => {
     const box = scrollRef.current
     if (!box || !firstFree) return
-    const top = ((minutesOfClock(firstFree) - axisStartRef.current) / 60) * PX_PER_HOUR
-    box.scrollTop = Math.max(0, top - PX_PER_HOUR * 0.75)
-  }, [firstFree, picked, narrow])
+    const top = ((minutesOfClock(firstFree) - axisStartRef.current) / 60) * pxPerHour
+    box.scrollTop = Math.max(0, top - pxPerHour * 0.75)
+  }, [firstFree, picked, pxPerHour])
 
   const dayHours = (day: AgendaDay) =>
     day.closed || day.slots.length === 0
@@ -336,11 +337,17 @@ export function BookingForm() {
             : slot.taken || !slot.fits
               ? 'is-nofit'
               : undefined
-        const text = on
-          ? `${slot.time}–${endClock(slot.time, duration)}`
-          : slot.start === hover && !blocked
+        // A phone column is too narrow for "14:00–14:45" and has no hover: every free
+        // quarter-hour simply says when it starts, so it reads as something to tap.
+        const text = narrow
+          ? blocked || inSpan
+            ? ''
+            : slot.time
+          : on
             ? `${slot.time}–${endClock(slot.time, duration)}`
-            : ''
+            : slot.start === hover && !blocked
+              ? `${slot.time}–${endClock(slot.time, duration)}`
+              : ''
         return (
           <button
             key={slot.start}
@@ -354,7 +361,7 @@ export function BookingForm() {
                 .filter(Boolean)
                 .join(' ')
             }
-            style={blockStyle(slot.time, 15, axis.start, PX_PER_HOUR)}
+            style={blockStyle(slot.time, 15, axis.start, pxPerHour)}
             onMouseEnter={() => {
               if (!blocked) setHover(slot.start)
             }}
@@ -409,39 +416,47 @@ export function BookingForm() {
         <div className="agenda-wrap">
                 <div className="agenda-main">
                   <div className="agenda-bar">
-                    {narrow ? (
-                      <div className="agenda-week">
-                        <button type="button" aria-label={t.dayPrev} disabled={!dayBack} onClick={() => shiftFocus(-1)}>
-                          ←
-                        </button>
-                        <button type="button" aria-label={t.dayNext} disabled={!dayForward} onClick={() => shiftFocus(1)}>
-                          →
-                        </button>
-                      </div>
-                    ) : null}
                     <div className="agenda-week">
                       <button type="button" aria-label={t.weekPrev} disabled={!weekBack} onClick={() => shiftFocus(-7)}>
-                        {narrow ? '«' : '←'}
+                        ←
                       </button>
                       <button type="button" aria-label={t.weekNext} disabled={!weekForward} onClick={() => shiftFocus(7)}>
-                        {narrow ? '»' : '→'}
+                        →
                       </button>
                     </div>
                     <h4 className="agenda-range">
-                      {shownDays.length === 1
-                        ? dayStamp(shownDays[0], t.days, t.monthShort)
-                        : `${dayStamp(shownDays[0], t.days, t.monthShort)} – ${dayStamp(shownDays[shownDays.length - 1], t.days, t.monthShort)}`}
+                      {`${dayStamp(shownDays[0], t.days, t.monthShort)} – ${dayStamp(shownDays[shownDays.length - 1], t.days, t.monthShort)}`}
                     </h4>
                   </div>
-                  <div className="tg-scroll" ref={scrollRef}>
+                  {narrow ? (
+                    <ul className="agenda-key" aria-label={t.agendaKey.hint}>
+                      <li className="is-free">{t.agendaKey.free}</li>
+                      <li className="is-taken">{t.agendaKey.taken}</li>
+                      <li className="is-closed">{t.agendaKey.closed}</li>
+                      <li className="is-picked">{t.agendaKey.picked}</li>
+                    </ul>
+                  ) : null}
+                  <div className={`tg-scroll${narrow ? ' is-week-narrow' : ''}`} ref={scrollRef}>
                     <TimeGrid
                       columns={gridColumns}
                       axisStart={axis.start}
                       axisEnd={axis.end}
-                      pxPerHour={PX_PER_HOUR}
+                      pxPerHour={pxPerHour}
                       closedLabel={t.closedLabel}
                     />
                   </div>
+                  {narrow ? (
+                    <p className={`agenda-picked${when ? ' is-set' : ''}`} role="status">
+                      {when ? (
+                        <>
+                          <span>{t.agendaKey.chosen}</span>
+                          <strong>{when}</strong>
+                        </>
+                      ) : (
+                        t.agendaKey.hint
+                      )}
+                    </p>
+                  ) : null}
                 </div>
           {errors.slot && <span role="alert">{errors.slot}</span>}
         </div>

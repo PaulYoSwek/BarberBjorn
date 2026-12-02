@@ -2359,3 +2359,44 @@ button.inbox-count { border: 0; cursor: pointer; width: auto; }
   .booked-check { left: 18px; }
   .booked h2 { font-size: 1.5rem; }
 }
+
+/* ---------- booking on a phone: the whole week, every free quarter-hour says its time */
+.agenda-key { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 0.78rem; color: var(--muted); }
+.agenda-key li { display: inline-flex; align-items: center; gap: 6px; }
+.agenda-key li::before { content: ''; width: 14px; height: 14px; flex: 0 0 auto; border: 1px solid var(--hair-strong); background: #fff; }
+.agenda-key .is-taken::before { background: #1d1d1d; border-color: #1d1d1d; }
+.agenda-key .is-closed::before { background: repeating-linear-gradient(135deg, rgba(16, 16, 16, 0.06) 0 3px, rgba(16, 16, 16, 0.16) 3px 6px); }
+.agenda-key .is-picked::before { background: var(--yellow); border-color: var(--yellow); box-shadow: inset 3px 0 0 var(--ink); }
+.agenda-picked { margin: 0; padding: 11px 14px; background: #fff; border: 1px solid var(--hair-strong); font-size: 0.9rem; color: var(--muted); }
+.agenda-picked.is-set { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; background: var(--yellow); border-color: var(--yellow); color: var(--ink); box-shadow: inset 4px 0 0 var(--ink); }
+.agenda-picked span { font-size: 0.68rem; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; }
+.agenda-picked strong { font-family: var(--font-display); font-size: 1.05rem; font-weight: 720; letter-spacing: -0.02em; }
+@media (max-width: 800px) {
+  /* A slim hour axis for orientation where a row is taken; the cells carry the exact time. */
+  .tg-scroll.is-week-narrow .tg { --tg-axis: 30px; }
+  .tg-scroll.is-week-narrow .tg-axis span { right: 3px; font-size: 0.56rem; padding: 0 1px; }
+  .tg-scroll.is-week-narrow .tg-head-cell { padding: 7px 0 6px; justify-items: center; text-align: center; }
+  .tg-scroll.is-week-narrow .tg-day { font-size: 0.6rem; letter-spacing: 0.06em; }
+  .tg-scroll.is-week-narrow .tg-num { font-size: 1.05rem; }
+  .tg-scroll.is-week-narrow .tg-head-cell.is-today .tg-num { margin-left: 0; padding: 0 5px; }
+  .booking .tg-scroll.is-week-narrow .tg-cell, .booking .tg-scroll.is-week-narrow .tg-cell:disabled {
+    left: 1px; right: 1px; padding: 0; text-align: center; font-size: 0.66rem; font-weight: 500;
+    font-variant-numeric: tabular-nums; letter-spacing: -0.02em; color: rgba(16, 16, 16, 0.78);
+    display: grid; place-items: center; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  }
+  /* A free time looks like a small white key. */
+  .booking .tg-scroll.is-week-narrow .tg-cell:not(:disabled):not(.is-on):not(.is-span) {
+    background: #fff; box-shadow: inset 0 0 0 1px rgba(16, 16, 16, 0.1);
+  }
+  .booking .tg-scroll.is-week-narrow .tg-cell:not(:disabled):active { background: rgba(245, 196, 0, 0.45); }
+  .booking .tg-scroll.is-week-narrow .tg-cell.is-on, .booking .tg-scroll.is-week-narrow .tg-cell.is-span {
+    background: var(--yellow); box-shadow: inset 2px 0 0 var(--ink); color: var(--ink);
+  }
+  .booking .tg-scroll.is-week-narrow .tg-cell.is-on { font-weight: 700; }
+  .booking .tg-scroll.is-week-narrow .tg-cell.is-taken, .booking .tg-scroll.is-week-narrow .tg-cell.is-taken:disabled { left: 1px; right: 1px; }
+  /* No half-hour lines under the keys; a closed day keeps its hatching. */
+  .tg-scroll.is-week-narrow .tg-col:not(.is-closed) { background-image: none; }
+  .tg-scroll.is-week-narrow .tg-closed { top: 52px; max-height: 200px; }
+  .tg-scroll.is-week-narrow .tg-closed span { writing-mode: vertical-rl; transform: rotate(180deg); letter-spacing: 0.2em; }
+  .tg-scroll.is-week-narrow { max-height: 66vh; }
+}
