@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import {
   DAY_PARTS,
   dayLabel,
@@ -78,6 +78,19 @@ export function AdminClients({ rows, onDeleted }: Props) {
   const [confirming, setConfirming] = useState(false)
   /** The client whose overview is open. */
   const [openKey, setOpenKey] = useState<string | null>(null)
+  const nameField = useRef<HTMLInputElement>(null)
+  const formOpen = draft !== null
+
+  // The form is a popup: the name gets the cursor, Escape closes it.
+  useEffect(() => {
+    if (!formOpen) return
+    nameField.current?.focus()
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setDraft(null)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [formOpen])
 
   function refresh() {
     return loadClients()
@@ -222,7 +235,8 @@ export function AdminClients({ rows, onDeleted }: Props) {
         </div>
       </dl>
 
-      {notice ? <p role="alert">{notice}</p> : null}
+      {/* While the form is open the message shows inside it, where the eyes are. */}
+      {notice && !draft ? <p role="alert">{notice}</p> : null}
       {done ? (
         <p className="admin-done" role="status">
           {done}
@@ -235,11 +249,19 @@ export function AdminClients({ rows, onDeleted }: Props) {
       ) : null}
 
       {draft ? (
-        <form className="admin-client-form" onSubmit={submit} aria-label={draft.id ? 'Klant bewerken' : 'Klant toevoegen'}>
-          <p className="admin-hours-title">{draft.id ? 'Klant bewerken' : 'Nieuwe klant'}</p>
+        // A popup, so it shows wherever in the list "Bewerken" was tapped.
+        <div className="admin-modal" onClick={(event) => event.target === event.currentTarget && !busy && setDraft(null)}>
+        <form className="admin-client-form is-dialog" onSubmit={submit} aria-label={draft.id ? 'Klant bewerken' : 'Klant toevoegen'}>
+          <p className="admin-hours-title">{draft.key ? 'Klant bewerken' : 'Nieuwe klant'}</p>
+          {notice ? (
+            <p role="alert" className="is-wide">
+              {notice}
+            </p>
+          ) : null}
           <label>
             Naam
             <input
+              ref={nameField}
               value={draft.name}
               autoComplete="off"
               required
@@ -311,6 +333,7 @@ export function AdminClients({ rows, onDeleted }: Props) {
             </div>
           ) : null}
         </form>
+        </div>
       ) : null}
 
       <section className="admin-filters" aria-label="Filters">

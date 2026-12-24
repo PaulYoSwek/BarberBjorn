@@ -2445,3 +2445,14 @@ button.inbox-count { border: 0; cursor: pointer; width: auto; }
 .admin-plan-actions button.admin-booking-paid { background: #1d6b3a; border-color: #1d6b3a; color: #fff; }
 .inbox-when button.is-due[aria-checked="false"] { border-color: #b3261e; color: #8c1d18; }
 .inbox-when button.is-due[aria-checked="false"] span { background: #b3261e; color: #fff; }
+
+/* ---------- klanten: the edit form is a popup, so it shows wherever "Bewerken" was tapped */
+.admin-client-form.is-dialog {
+  width: min(600px, 100%); max-height: calc(100vh - 32px); overflow: auto; margin: 0;
+  background: #fff; border: 1px solid var(--hair-strong); padding: 20px 22px 20px 26px;
+  box-shadow: inset 4px 0 0 var(--yellow), 0 18px 48px rgba(0, 0, 0, 0.25);
+}
+.admin-client-form.is-dialog [role="alert"] { margin: 0; }
+@media (max-width: 720px) {
+  .admin-client-form.is-dialog { padding: 16px 14px 16px 18px; }
+}

@@ -212,3 +212,16 @@ test('no-shows are counted per client and kept out of what they paid', async () 
   expect(within(dialog).getByText('Niet gekomen', { selector: 'dt' }).nextElementSibling).toHaveTextContent('1')
   expect(within(dialog).getAllByRole('listitem')[0]).toHaveTextContent('Niet gekomen')
 })
+
+test('the edit form is a popup with the delete button in it, wherever the card is', async () => {
+  render(<AdminShell />)
+  await userEvent.click(screen.getByRole('button', { name: 'Klanten' }))
+  await userEvent.click(await screen.findByRole('button', { name: 'Ada Vos bewerken' }))
+  const form = screen.getByRole('form', { name: 'Klant bewerken' })
+  // Over the page, not at the top of a long list.
+  expect(form.closest('.admin-modal')).not.toBeNull()
+  expect(within(form).getByLabelText('Naam')).toHaveFocus()
+  expect(within(form).getByRole('button', { name: 'Klant en afspraken verwijderen' })).toBeInTheDocument()
+  await userEvent.keyboard('{Escape}')
+  expect(screen.queryByRole('form', { name: 'Klant bewerken' })).not.toBeInTheDocument()
+})
